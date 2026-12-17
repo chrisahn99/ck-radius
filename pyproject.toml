@@ -1,0 +1,182 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ck-radius"
+version = "0.1.0"
+description = "Exact breakdown radius for causal adjustment sets under background knowledge in CPDAGs/MPDAGs"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Seong Woo Ahn" },
+    { name = "José Lucas De Melo Costa" },
+    { name = "Alessandro Leite" },
+    { name = "Raphaël Minato" },
+    { name = "Fabrice Popineau" },
+    { name = "Arpad Rimmel" },
+    { name = "Bich-Liên Doan" },
+]
+keywords = [
+    "causal-inference",
+    "causal-discovery",
+    "background-knowledge",
+    "adjustment-sets",
+    "cpdag",
+    "mpdag",
+    "robustness",
+    "sensitivity-analysis",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "networkx>=3.2",
+    "matplotlib>=3.8",
+    "ortools>=9.10",  # CP-SAT leg of ck_radius.hybrid.breakdown_radius
+]
+
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pre-commit>=3.7",
+    "jupyter>=1.0",
+    "nbstripout>=0.7",
+]
+# Discussion-period drivers in rebuttal/ (CPDAG learners, SAT/MaxSAT arms).
+rebuttal = [
+    "causal-learn>=0.1.3",
+    "gadjid",
+    "python-sat",
+    "pyyaml",
+]
+# Hydra entry points of the unimplemented scaffold (experiments/run_*.py).
+scaffold = [
+    "hydra-core>=1.3",
+    "omegaconf>=2.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/chrisahn99/ck-radius"
+Repository = "https://github.com/chrisahn99/ck-radius"
+Issues = "https://github.com/chrisahn99/ck-radius/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ck_radius"]
+# The unimplemented scaffold packages stay in the repository, not in the wheel.
+exclude = [
+    "src/ck_radius/cfm",
+    "src/ck_radius/data",
+    "src/ck_radius/estimation",
+    "src/ck_radius/graphs",
+    "src/ck_radius/knowledge",
+    "src/ck_radius/metrics",
+    "src/ck_radius/representations",
+    "src/ck_radius/theory",
+    "src/ck_radius/utils",
+]
+
+# The source distribution carries the package and its tests, not results/ (~390 MB).
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/ck_radius",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
+
+# --------------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "experiments", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "N",    # pep8-naming
+    "D",    # pydocstyle
+    "ANN",  # flake8-annotations
+    "RUF",
+]
+ignore = [
+    "D105",   # magic method docstrings
+    "D107",   # __init__ docstring (documented on the class)
+    "ANN401", # allow typing.Any where a protocol genuinely needs it
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D100", "D103", "ANN201", "ANN001"]
+"experiments/*" = ["D100"]
+# Notebooks are scratch space: imports are staged for cells that are still
+# commented out, so unused-import and import-order rules only add noise.
+"notebooks/*" = ["F401", "I001", "E402", "D103", "ANN"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+docstring-code-format = true
+
+# --------------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+files = ["src", "experiments", "tests"]
+strict = true
+warn_unused_ignores = true
+warn_return_any = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+show_error_codes = true
+plugins = []
+
+[[tool.mypy.overrides]]
+module = [
+    "networkx.*",
+    "scipy.*",
+    "sklearn.*",
+    "hydra.*",
+    "omegaconf.*",
+    "matplotlib.*",
+    "tqdm.*",
+    "torch.*",
+    "transformers.*",
+]
+ignore_missing_imports = true
+
+# --------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: exact/exhaustive searches that are too slow for CI",
+    "cfm: requires the [cfm] extra and downloaded checkpoints",
+]
